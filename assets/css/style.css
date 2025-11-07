@@ -903,19 +903,32 @@ h1, h2, h3, h4, h5, h6 {
 .rsvp-section {
     background: var(--cream);
     min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 60px 0;
 }
 
 .rsvp-container {
-    max-width: 900px;
+    max-width: 1200px;
     margin: 0 auto;
     background: white;
-    padding: 50px;
+    padding: 40px 50px;
     border-radius: 20px;
     box-shadow: 0 20px 60px var(--shadow);
 }
 
 .form-group {
-    margin-bottom: 25px;
+    margin-bottom: 20px;
+}
+
+.radio-group-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.radio-group-compact .radio-option {
+    margin-bottom: 0;
 }
 
 .form-group label {

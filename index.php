@@ -287,42 +287,52 @@
                 <div id="alertError" class="alert alert-error"></div>
 
                 <form id="rsvpForm" onsubmit="submitRSVP(event)">
-                    <div class="form-group">
-                        <label for="guestName">Full Name *</label>
-                        <input type="text" class="form-control" id="guestName" name="guestName" required placeholder="Enter your full name">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="email">Email Address *</label>
-                        <input type="email" class="form-control" id="email" name="email" required placeholder="your.email@example.com">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="phone">Phone Number</label>
-                        <input type="tel" class="form-control" id="phone" name="phone" placeholder="+1 (555) 123-4567">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Will you be attending? *</label>
-                        <div class="radio-group">
-                            <div class="radio-option">
-                                <input type="radio" id="attending" name="attendance" value="attending" required>
-                                <label for="attending">Joyfully Attending</label>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="guestName">Full Name *</label>
+                                <input type="text" class="form-control" id="guestName" name="guestName" required placeholder="Enter your full name">
                             </div>
-                            <div class="radio-option">
-                                <input type="radio" id="notAttending" name="attendance" value="not_attending">
-                                <label for="notAttending">Regretfully Declining</label>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="email">Email Address *</label>
+                                <input type="email" class="form-control" id="email" name="email" required placeholder="your.email@example.com">
                             </div>
-                            <div class="radio-option">
-                                <input type="radio" id="maybe" name="attendance" value="maybe">
-                                <label for="maybe">Not Sure Yet</label>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="phone">Phone Number</label>
+                                <input type="tel" class="form-control" id="phone" name="phone" placeholder="+1 (555) 123-4567">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Will you be attending? *</label>
+                                <div class="radio-group radio-group-compact">
+                                    <div class="radio-option">
+                                        <input type="radio" id="attending" name="attendance" value="attending" required>
+                                        <label for="attending">Joyfully Attending</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="notAttending" name="attendance" value="not_attending">
+                                        <label for="notAttending">Regretfully Declining</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="maybe" name="attendance" value="maybe">
+                                        <label for="maybe">Not Sure Yet</label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="form-group">
                         <label for="message">Special Message</label>
-                        <textarea class="form-control" id="message" name="message" rows="4" placeholder="Share your well wishes or special requests..."></textarea>
+                        <textarea class="form-control" id="message" name="message" rows="3" placeholder="Share your well wishes or special requests..."></textarea>
                     </div>
 
                     <div style="text-align: center;">
