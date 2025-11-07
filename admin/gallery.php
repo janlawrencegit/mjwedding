@@ -8,7 +8,6 @@ $db = $database->getConnection();
 // Handle Add/Edit
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'add' || $_POST['action'] === 'edit') {
-        $caption = $_POST['caption'] ?? '';
         $display_order = $_POST['display_order'] ?? 0;
         $is_active = isset($_POST['is_active']) ? 1 : 0;
         $image_path = '';
@@ -64,12 +63,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                         unlink('../' . $old_image['image_path']);
                     }
 
-                    $query = "UPDATE gallery SET image_path = :image_path, caption = :caption, display_order = :display_order, is_active = :is_active WHERE id = :id";
+                    $query = "UPDATE gallery SET image_path = :image_path, display_order = :display_order, is_active = :is_active WHERE id = :id";
                     $stmt = $db->prepare($query);
                     $stmt->bindParam(':image_path', $image_path);
                 } else {
                     // No new file, just update other fields
-                    $query = "UPDATE gallery SET caption = :caption, display_order = :display_order, is_active = :is_active WHERE id = :id";
+                    $query = "UPDATE gallery SET display_order = :display_order, is_active = :is_active WHERE id = :id";
                     $stmt = $db->prepare($query);
                 }
                 $stmt->bindParam(':id', $_POST['image_id']);
@@ -78,12 +77,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 if (!$image_path) {
                     throw new Exception('Please select an image file to upload.');
                 }
-                $query = "INSERT INTO gallery (image_path, caption, display_order, is_active) VALUES (:image_path, :caption, :display_order, :is_active)";
+                $query = "INSERT INTO gallery (image_path, display_order, is_active) VALUES (:image_path, :display_order, :is_active)";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':image_path', $image_path);
             }
 
-            $stmt->bindParam(':caption', $caption);
             $stmt->bindParam(':display_order', $display_order);
             $stmt->bindParam(':is_active', $is_active);
 
@@ -163,7 +161,6 @@ $active_page = 'gallery';
                 <div class="card">
                     <img src="../<?php echo htmlspecialchars($image['image_path']); ?>" class="card-img-top" style="height: 200px; object-fit: cover;" alt="Gallery Image" onerror="this.src='https://via.placeholder.com/300x200?text=Image+Not+Found'">
                     <div class="card-body">
-                        <p class="card-text small"><strong>Caption:</strong> <?php echo htmlspecialchars($image['caption'] ?: 'No caption'); ?></p>
                         <p class="card-text small"><strong>Order:</strong> <?php echo $image['display_order']; ?></p>
                         <p class="card-text">
                             <span class="badge bg-<?php echo $image['is_active'] ? 'success' : 'secondary'; ?>">
@@ -215,11 +212,6 @@ $active_page = 'gallery';
                                         <div>
                                             <img id="previewEdit<?php echo $image['id']; ?>" src="" alt="Preview" style="max-width: 100%; max-height: 200px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
                                         </div>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label class="form-label">Caption</label>
-                                        <textarea class="form-control" name="caption" rows="2"><?php echo htmlspecialchars($image['caption'] ?? ''); ?></textarea>
                                     </div>
 
                                     <div class="mb-3">
@@ -280,11 +272,6 @@ $active_page = 'gallery';
                         <div>
                             <img id="previewAdd" src="" alt="Preview" style="max-width: 100%; max-height: 300px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
                         </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Caption</label>
-                        <textarea class="form-control" name="caption" rows="2" placeholder="Optional caption"></textarea>
                     </div>
 
                     <div class="mb-3">
