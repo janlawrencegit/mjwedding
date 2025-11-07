@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree:*)",
+      "Bash(nul)",
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(mysql --version:*)",
+      "Bash(where:*)",
+      "Bash(dir %LOCALAPPDATA%Herd /s /b 2)",
+      "Bash(ls:*)",
+      "Bash(xcopy:*)",
+      "Bash(rm:*)",
+      "Bash(\"c:\\xampp\\htdocs\\mjwedding\\admin\\index.php\")",
+      "Bash(echo:*)",
+      "Bash(php -r:*)",
+      "Bash(curl:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
