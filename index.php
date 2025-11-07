@@ -6,6 +6,10 @@
     $sql = "SELECT * FROM location LIMIT 1";
     $result = $conn->query($sql);
     $location = $result->fetch(PDO::FETCH_ASSOC);
+
+    $sql1 = "SELECT * FROM event_info LIMIT 1";
+    $result1 = $conn->query($sql1);
+    $location1 = $result1->fetch(PDO::FETCH_ASSOC);
     ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +18,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Join us for our special event celebration">
     <meta name="author" content="Event Organizer">
-    <title>Our Special Day - Event Invitation</title>
+    <title>May and Lawrence</title>
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -23,7 +27,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Great+Vibes&family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Playball&family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
@@ -48,7 +52,7 @@
     <!-- Navigation Bar -->
     <nav class="navbar" id="mainNavbar">
          <div class="nav-brand">
-                <a href="#hero" class="brand-link script-font" id="navEventTitle">Our Special Day</a>
+                <a href="#hero" class="brand-link script-font" id="navEventTitle">May and Lawrence</a>
             </div>
         <div class="nav-container">
            
@@ -81,7 +85,7 @@
         <div class="hero-content">
             <h1 class="hero-title-large" id="eventTitle">Our Special Day</h1>
             <p class="hero-event-info" id="eventInfo">
-                <span id="eventDate">January 10, 2026</span>  |  <span id="venueName"><?php echo htmlspecialchars($location['venue_name']); ?></span>
+                <span id="eventDate"><?php echo htmlspecialchars($location1['event_date']); ?></span>  |  <span id="venueName"><?php echo htmlspecialchars($location1['venue_date']); ?></span>
             </p>
             <a href="#rsvp" class="hero-rsvp-btn">RSVP</a>
         </div>
@@ -115,7 +119,7 @@
                 </div>
             </div>
             <div style="text-align: center; margin-top: 40px;">
-                <h3 class="script-font" style="font-size: 2.5rem; color: #D4AF37;">January 10, 2026</h3>
+                <h3 class="script-font" style="font-size: 2.5rem; color: #8b4513;"><?php echo date('F j, Y', strtotime($location1['event_date'])); ?></h3>
             </div>
         </div>
     </section>
@@ -128,10 +132,10 @@
             </h2>
             <div class="attire-content">
                 <p class="attire-description" style="font-size: 1.1rem; line-height: 1.8; max-width: 800px; margin: 0 auto 50px;">
-                    The dress code for the wedding is semi-formal. We are asking all of our guests to color coordinate and dress within the color palette of warm and cool earth tones. See below for color palette and attire inspiration.
+                    The dress code for the wedding is semi-formal. We are asking all of our guests to color coordinate and dress within the color palette of warm and cool earth tones. See below for color palette.
                 </p>
 
-                <div class="attire-gallery">
+                <!-- <div class="attire-gallery">
                     <div class="attire-row">
                         <div class="attire-image">
                             <img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400" alt="Pink blazer outfit">
@@ -160,17 +164,22 @@
                             <img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400" alt="Tan blazer">
                         </div>
                     </div>
+                </div> -->
+
+                <!-- Male Color Palette -->
+                <div style="margin-top: 40px;">
+                    <h4 style="text-align: center; color: var(--text-dark); margin-bottom: 20px; font-size: 1.5rem;">For Gentlemen</h4>
+                    <div class="color-palette" id="maleColorPalette">
+                        <!-- Male colors will be loaded by JavaScript -->
+                    </div>
                 </div>
 
-                <div class="color-palette">
-                    <div class="color-circle" style="background-color: #8B4513;"></div>
-                    <div class="color-circle" style="background-color: #A0522D;"></div>
-                    <div class="color-circle" style="background-color: #800020;"></div>
-                    <div class="color-circle" style="background-color: #722F37;"></div>
-                    <div class="color-circle" style="background-color: #C3B091;"></div>
-                    <div class="color-circle" style="background-color: #F0E68C;"></div>
-                    <div class="color-circle" style="background-color: #BDB76B;"></div>
-                    <div class="color-circle" style="background-color: #8B7355;"></div>
+                <!-- Female Color Palette -->
+                <div style="margin-top: 40px;">
+                    <h4 style="text-align: center; color: var(--text-dark); margin-bottom: 20px; font-size: 1.5rem;">For Ladies</h4>
+                    <div class="color-palette" id="femaleColorPalette">
+                        <!-- Female colors will be loaded by JavaScript -->
+                    </div>
                 </div>
             </div>
         </div>
@@ -282,11 +291,39 @@
             <h2 class="section-title">
                 <span class="script-font">RSVP</span>
             </h2>
+
+            <!-- Important Notice -->
+            <div style="max-width: 1500px; width: 95%; margin: 0 auto 30px; text-align: center;">
+                <div style="background: #fff8e1; border-left: 4px solid #8b4513; padding: 25px 40px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <h4 style="color: #8b4513; margin: 0 0 15px 0; font-size: 1.3rem;">
+                        <i class="fas fa-heart"></i> A Note From Us
+                    </h4>
+                    <p style="margin: 0; color: #666; line-height: 1.8; font-size: 1.05rem;">
+                        We're so excited to celebrate with you! Due to our intimate venue size, we're keeping this celebration limited to those who received a personal invitation with an RSVP code. We hope you understand and look forward to sharing this special day with you!
+                    </p>
+                </div>
+            </div>
+
             <div class="rsvp-container">
                 <div id="alertSuccess" class="alert alert-success"></div>
                 <div id="alertError" class="alert alert-error"></div>
 
                 <form id="rsvpForm" onsubmit="submitRSVP(event)">
+                    <!-- RSVP Code Field - First -->
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="rsvpCode">RSVP Code *</label>
+                                <input type="text" class="form-control" id="rsvpCode" name="rsvpCode" required
+                                       placeholder="Enter your invitation code (e.g., MJWED-ABC123)"
+                                       style="text-transform: uppercase; letter-spacing: 1px;">
+                                <small style="color: #666; font-size: 0.9rem; display: block; margin-top: 5px;">
+                                    <i class="fas fa-info-circle"></i> Your unique code was sent to you personally along with this invitation
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
@@ -306,24 +343,24 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label for="phone">Phone Number</label>
-                                <input type="tel" class="form-control" id="phone" name="phone" placeholder="+1 (555) 123-4567">
+                                <input type="tel" class="form-control" id="phone" name="phone" placeholder="+63 912 345 6789">
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Will you be attending? *</label>
-                                <div class="radio-group radio-group-compact">
-                                    <div class="radio-option">
+                                <div class="radio-group" style="display: flex; gap: 20px; flex-wrap: wrap;">
+                                    <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
                                         <input type="radio" id="attending" name="attendance" value="attending" required>
-                                        <label for="attending">Joyfully Attending</label>
+                                        <label for="attending" style="margin: 0; cursor: pointer;">Joyfully Attending</label>
                                     </div>
-                                    <div class="radio-option">
+                                    <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
                                         <input type="radio" id="notAttending" name="attendance" value="not_attending">
-                                        <label for="notAttending">Regretfully Declining</label>
+                                        <label for="notAttending" style="margin: 0; cursor: pointer;">Regretfully Declining</label>
                                     </div>
-                                    <div class="radio-option">
+                                    <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
                                         <input type="radio" id="maybe" name="attendance" value="maybe">
-                                        <label for="maybe">Not Sure Yet</label>
+                                        <label for="maybe" style="margin: 0; cursor: pointer;">Not Sure Yet</label>
                                     </div>
                                 </div>
                             </div>
@@ -348,10 +385,10 @@
     <!-- Footer -->
     <footer style="background: #333; color: white; padding: 30px 20px; text-align: center;">
         <p style="margin: 0; font-size: 0.9rem;">
-            &copy; <?php echo date('Y'); ?> - Crafted with <i class="fas fa-heart" style="color: #8B4513;"></i> for our special day
+            &copy; <?php echo date('Y'); ?> May & Lawrence Wedding
         </p>
-        <p style="margin: 10px 0 0 0; font-size: 0.8rem; color: #aaa;">
-            We look forward to celebrating with you
+        <p style="margin: 10px 0 0 0; font-size: 0.85rem; color: #aaa;">
+            Developed with <i class="fas fa-heart" style="color: #8B4513;"></i> by <strong style="color: #C3B091;">Jan Lawrence A. Salazar</strong>
         </p>
     </footer>
 

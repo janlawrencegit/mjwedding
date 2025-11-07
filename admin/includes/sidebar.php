@@ -64,6 +64,12 @@
                     <span>RSVP Responses</span>
                 </a>
             </li>
+            <li class="<?php echo ($active_page ?? '') === 'rsvp_codes' ? 'active' : ''; ?>">
+                <a href="rsvp_codes.php">
+                    <i class="fas fa-ticket-alt"></i>
+                    <span>RSVP Codes</span>
+                </a>
+            </li>
         </ul>
     </nav>
 

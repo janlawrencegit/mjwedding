@@ -18,7 +18,7 @@ async function fetchEventData() {
         if (eventData) {
             populateHeroSection();
             populateSaveTheDate();
-            populateAttireSection();
+            populateAttireColorPalette(); // Load color palettes dynamically
             populateLocationSection();
             populateGallery();
             populateTimeline();
@@ -97,15 +97,45 @@ function startCountdown(eventDate) {
     setInterval(updateCountdown, 1000);
 }
 
-// Populate Attire Section
-function populateAttireSection() {
+// Populate Attire Color Palettes
+function populateAttireColorPalette() {
     if (eventData.attire) {
         const attire = eventData.attire;
-        document.getElementById('dressCode').textContent = attire.dress_code || 'Formal';
-        document.getElementById('attireDescription').textContent = attire.description || '';
 
-        if (attire.icon) {
-            document.querySelector('.attire-icon i').className = attire.icon;
+        // Parse male colors
+        if (attire.color_palette_male) {
+            const maleColors = typeof attire.color_palette_male === 'string'
+                ? JSON.parse(attire.color_palette_male)
+                : attire.color_palette_male;
+
+            const maleContainer = document.getElementById('maleColorPalette');
+            maleContainer.innerHTML = '';
+
+            maleColors.forEach(color => {
+                const circle = document.createElement('div');
+                circle.className = 'color-circle';
+                circle.style.backgroundColor = color.hex;
+                circle.title = color.name || color.hex;
+                maleContainer.appendChild(circle);
+            });
+        }
+
+        // Parse female colors
+        if (attire.color_palette_female) {
+            const femaleColors = typeof attire.color_palette_female === 'string'
+                ? JSON.parse(attire.color_palette_female)
+                : attire.color_palette_female;
+
+            const femaleContainer = document.getElementById('femaleColorPalette');
+            femaleContainer.innerHTML = '';
+
+            femaleColors.forEach(color => {
+                const circle = document.createElement('div');
+                circle.className = 'color-circle';
+                circle.style.backgroundColor = color.hex;
+                circle.title = color.name || color.hex;
+                femaleContainer.appendChild(circle);
+            });
         }
     }
 }
@@ -237,6 +267,7 @@ async function submitRSVP(event) {
 
     // Gather form data
     const formData = {
+        rsvp_code: document.getElementById('rsvpCode').value.trim().toUpperCase(),
         guest_name: document.getElementById('guestName').value,
         email: document.getElementById('email').value,
         phone: document.getElementById('phone').value,
