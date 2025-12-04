@@ -1,6 +1,7 @@
 <?php
 require_once 'auth_check.php';
 require_once '../config/database.php';
+require_once 'includes/image_compressor.php';
 
 $database = new Database();
 $db = $database->getConnection();
@@ -42,18 +43,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new Exception('File size too large. Maximum size is 60MB.');
             }
 
-            // Generate unique filename
-            $new_filename = 'hero_' . time() . '.' . $file_ext;
-            $upload_path = $upload_dir . $new_filename;
+            // Generate unique filename (will be converted to .jpg after compression)
+            $temp_filename = 'hero_' . time();
+            $temp_path = $upload_dir . $temp_filename . '.' . $file_ext;
 
             // Delete old hero image if exists
             if (!empty($event_info['hero_image']) && file_exists('../' . $event_info['hero_image'])) {
                 unlink('../' . $event_info['hero_image']);
             }
 
-            // Move uploaded file
-            if (move_uploaded_file($file_tmp, $upload_path)) {
-                $hero_image = 'uploads/' . $new_filename;
+            // Move uploaded file to temp location first
+            if (move_uploaded_file($file_tmp, $temp_path)) {
+                // Compress and optimize image
+                $compressed_filename = getOptimizedFilename($temp_filename . '.' . $file_ext);
+                $compressed_path = $upload_dir . $compressed_filename;
+                
+                $compressed_result = compressImage($temp_path, $compressed_path, 1920, 1080, 85);
+                
+                // Delete temp file
+                if (file_exists($temp_path)) {
+                    unlink($temp_path);
+                }
+                
+                if ($compressed_result) {
+                    // Use compressed image path
+                    $hero_image = 'uploads/' . $compressed_filename;
+                } else {
+                    // If compression failed, use original (fallback)
+                    throw new Exception('Failed to compress image. Please try again.');
+                }
             } else {
                 throw new Exception('Failed to upload file.');
             }

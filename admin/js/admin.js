@@ -21,18 +21,62 @@ $(document).ready(function() {
 
 // Show loading spinner
 function showLoading(button) {
+    if (!button) return;
     const originalText = button.innerHTML;
     button.disabled = true;
     button.setAttribute('data-original-text', originalText);
-    button.innerHTML = '<span class="loading-spinner"></span> Loading...';
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading...';
 }
 
 // Hide loading spinner
 function hideLoading(button) {
+    if (!button) return;
     const originalText = button.getAttribute('data-original-text');
     button.disabled = false;
-    button.innerHTML = originalText;
+    if (originalText) {
+        button.innerHTML = originalText;
+    }
 }
+
+// Prevent form spam and show loading state (global function)
+function preventFormSpam() {
+    const forms = document.querySelectorAll('form[method="POST"]');
+    
+    forms.forEach(form => {
+        let isSubmitting = false;
+        
+        form.addEventListener('submit', function(e) {
+            const submitBtn = form.querySelector('button[type="submit"]');
+            
+            // Prevent double submission
+            if (isSubmitting) {
+                e.preventDefault();
+                return false;
+            }
+            
+            // Mark as submitting
+            isSubmitting = true;
+            
+            // Show loading state
+            if (submitBtn) {
+                showLoading(submitBtn);
+            }
+            
+            // Re-enable after 10 seconds as fallback (in case of error)
+            setTimeout(() => {
+                if (isSubmitting && submitBtn) {
+                    isSubmitting = false;
+                    hideLoading(submitBtn);
+                }
+            }, 10000);
+        });
+    });
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    preventFormSpam();
+});
 
 // Show alert message
 function showAlert(message, type = 'success') {

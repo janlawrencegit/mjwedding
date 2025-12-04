@@ -7,24 +7,22 @@ $db = $database->getConnection();
 
 // Handle Add/Edit
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    if ($_POST['action'] === 'add' || $_POST['action'] === 'edit') {
+        if ($_POST['action'] === 'add' || $_POST['action'] === 'edit') {
         $guest_name = $_POST['guest_name'] ?? '';
-        $family_name = $_POST['family_name'] ?? '';
         $display_order = $_POST['display_order'] ?? 0;
         $is_visible = isset($_POST['is_visible']) ? 1 : 0;
 
         try {
             if ($_POST['action'] === 'edit' && !empty($_POST['guest_id'])) {
-                $query = "UPDATE guests SET guest_name = :guest_name, family_name = :family_name, display_order = :display_order, is_visible = :is_visible WHERE id = :id";
+                $query = "UPDATE guests SET guest_name = :guest_name, display_order = :display_order, is_visible = :is_visible WHERE id = :id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':id', $_POST['guest_id']);
             } else {
-                $query = "INSERT INTO guests (guest_name, family_name, display_order, is_visible) VALUES (:guest_name, :family_name, :display_order, :is_visible)";
+                $query = "INSERT INTO guests (guest_name, display_order, is_visible) VALUES (:guest_name, :display_order, :is_visible)";
                 $stmt = $db->prepare($query);
             }
 
             $stmt->bindParam(':guest_name', $guest_name);
-            $stmt->bindParam(':family_name', $family_name);
             $stmt->bindParam(':display_order', $display_order);
             $stmt->bindParam(':is_visible', $is_visible);
 
@@ -91,7 +89,6 @@ $active_page = 'guests';
                     <tr>
                         <th>Order</th>
                         <th>Guest Name</th>
-                        <th>Family Name</th>
                         <th>Visible</th>
                         <th>Actions</th>
                     </tr>
@@ -101,7 +98,6 @@ $active_page = 'guests';
                     <tr>
                         <td><?php echo $guest['display_order']; ?></td>
                         <td><?php echo htmlspecialchars($guest['guest_name']); ?></td>
-                        <td><?php echo htmlspecialchars($guest['family_name'] ?? '-'); ?></td>
                         <td>
                             <span class="badge bg-<?php echo $guest['is_visible'] ? 'success' : 'secondary'; ?>">
                                 <?php echo $guest['is_visible'] ? 'Yes' : 'No'; ?>
@@ -138,11 +134,6 @@ $active_page = 'guests';
                                         <div class="mb-3">
                                             <label class="form-label">Guest Name *</label>
                                             <input type="text" class="form-control" name="guest_name" value="<?php echo htmlspecialchars($guest['guest_name']); ?>" required>
-                                        </div>
-
-                                        <div class="mb-3">
-                                            <label class="form-label">Family Name</label>
-                                            <input type="text" class="form-control" name="family_name" value="<?php echo htmlspecialchars($guest['family_name'] ?? ''); ?>">
                                         </div>
 
                                         <div class="mb-3">
@@ -189,11 +180,6 @@ $active_page = 'guests';
                     <div class="mb-3">
                         <label class="form-label">Guest Name *</label>
                         <input type="text" class="form-control" name="guest_name" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Family Name</label>
-                        <input type="text" class="form-control" name="family_name">
                     </div>
 
                     <div class="mb-3">

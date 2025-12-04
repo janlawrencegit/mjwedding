@@ -155,8 +155,7 @@ $unusedCodes = $totalCodes - $usedCodes;
                                     </td>
                                     <td><?php echo date('M j, Y', strtotime($code['created_at'])); ?></td>
                                     <td>
-                                        <button class="btn btn-sm btn-danger" onclick="deleteCode(<?php echo $code['id']; ?>)"
-                                                <?php echo $code['is_used'] ? 'disabled title="Cannot delete used code"' : ''; ?>>
+                                        <button class="btn btn-sm btn-danger" onclick="deleteCode(<?php echo $code['id']; ?>)">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </td>
@@ -189,6 +188,12 @@ $unusedCodes = $totalCodes - $usedCodes;
                             <input type="email" class="form-control" id="singleEmail">
                         </div>
                         <div class="mb-3">
+                            <label class="form-label">Allowed Guests *</label>
+                            <input type="number" class="form-control" id="singleAllowedGuests"
+                                   min="1" max="10" value="1" required>
+                            <small class="text-muted">Number of guests allowed with this code (including primary guest)</small>
+                        </div>
+                        <div class="mb-3">
                             <label class="form-label">Notes (Optional)</label>
                             <textarea class="form-control" id="singleNotes" rows="2"></textarea>
                         </div>
@@ -214,9 +219,14 @@ $unusedCodes = $totalCodes - $usedCodes;
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Enter guest information (one per line). Format: Name, Email (optional)</p>
+                    <p>Enter guest information (one per line). Format: Name, Email, Allowed Guests (default: 1)</p>
+                    <p class="text-muted small">Examples:<br>
+                        • John Doe, john@example.com, 4<br>
+                        • Jane Smith (defaults to 1 guest)<br>
+                        • Bob Johnson, bob@example.com (defaults to 1 guest)
+                    </p>
                     <textarea class="form-control" id="bulkGuestList" rows="10"
-                              placeholder="John Doe, john@example.com&#10;Jane Smith&#10;Bob Johnson, bob@example.com"></textarea>
+                              placeholder="John Doe, john@example.com, 4&#10;Jane Smith&#10;Bob Johnson, bob@example.com, 2"></textarea>
                     <div id="bulkCodeResult" class="alert alert-success d-none mt-3"></div>
                 </div>
                 <div class="modal-footer">
@@ -236,6 +246,7 @@ $unusedCodes = $totalCodes - $usedCodes;
             const guestName = document.getElementById('singleGuestName').value.trim();
             const email = document.getElementById('singleEmail').value.trim();
             const notes = document.getElementById('singleNotes').value.trim();
+            const allowedGuests = parseInt(document.getElementById('singleAllowedGuests').value) || 1;
 
             if (!guestName) {
                 alert('Guest name is required');
@@ -246,7 +257,7 @@ $unusedCodes = $totalCodes - $usedCodes;
                 const response = await fetch('../api/generate_rsvp_codes.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ guest_name: guestName, email, notes })
+                    body: JSON.stringify({ guest_name: guestName, email, notes, allowed_guests: allowedGuests })
                 });
 
                 const result = await response.json();
@@ -280,7 +291,8 @@ $unusedCodes = $totalCodes - $usedCodes;
                 const parts = line.split(',').map(p => p.trim());
                 return {
                     name: parts[0],
-                    email: parts[1] || ''
+                    email: parts[1] || '',
+                    allowed_guests: parts[2] ? parseInt(parts[2]) : 1
                 };
             });
 
@@ -317,19 +329,33 @@ $unusedCodes = $totalCodes - $usedCodes;
             if (!confirm('Are you sure you want to delete this code?')) return;
 
             try {
-                const response = await fetch(`../api/delete_rsvp_code.php?id=${id}`, {
-                    method: 'DELETE'
+                const response = await fetch(`../api/delete_rsvp_code.php`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ id: id })
                 });
+
+                // Check if response is JSON
+                const contentType = response.headers.get("content-type");
+                if (!contentType || !contentType.includes("application/json")) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text);
+                    alert('Error: Server returned an invalid response. Please check your session and try again.');
+                    return;
+                }
 
                 const result = await response.json();
 
-                if (response.ok) {
+                if (response.ok && result.success) {
                     alert('Code deleted successfully');
                     location.reload();
                 } else {
-                    alert('Error: ' + result.message);
+                    alert('Error: ' + (result.message || 'Unknown error'));
                 }
             } catch (error) {
+                console.error('Delete error:', error);
                 alert('Error: ' + error.message);
             }
         }

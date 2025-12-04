@@ -13,11 +13,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Get posted data
     $data = json_decode(file_get_contents("php://input"));
 
+    // Debug: Log received data (remove in production)
+    error_log("Received RSVP data: " . json_encode($data));
+
     // Validate required fields including RSVP code
     if (
         !empty($data->rsvp_code) &&
         !empty($data->guest_name) &&
-        !empty($data->email) &&
+        isset($data->email) &&
         !empty($data->attendance_status)
     ) {
         // First, validate the RSVP code
@@ -45,7 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Start transaction
             $db->beginTransaction();
 
-            // Insert RSVP with code
+            // Calculate total number of guests (primary + additional)
+            $additional_guests = isset($data->additional_guests) ? $data->additional_guests : array();
+            $total_guests = 1 + count($additional_guests);
+
+            // Insert primary RSVP with code
             $query = "INSERT INTO rsvp
                      (rsvp_code, guest_name, email, phone, attendance_status, number_of_guests, message)
                      VALUES
@@ -58,7 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = htmlspecialchars(strip_tags($data->email));
             $phone = htmlspecialchars(strip_tags($data->phone ?? ''));
             $attendance_status = htmlspecialchars(strip_tags($data->attendance_status));
-            $number_of_guests = htmlspecialchars(strip_tags($data->number_of_guests ?? 1));
             $message = htmlspecialchars(strip_tags($data->message ?? ''));
 
             $stmt->bindParam(":rsvp_code", $code);
@@ -66,11 +72,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bindParam(":email", $email);
             $stmt->bindParam(":phone", $phone);
             $stmt->bindParam(":attendance_status", $attendance_status);
-            $stmt->bindParam(":number_of_guests", $number_of_guests);
+            $stmt->bindParam(":number_of_guests", $total_guests);
             $stmt->bindParam(":message", $message);
 
             if ($stmt->execute()) {
                 $rsvp_id = $db->lastInsertId();
+
+                // Insert additional guests if any
+                if (!empty($additional_guests)) {
+                    $guestQuery = "INSERT INTO rsvp_additional_guests
+                                  (rsvp_id, guest_name, age_group, email, phone, attendance_status)
+                                  VALUES
+                                  (:rsvp_id, :guest_name, :age_group, :email, :phone, :attendance_status)";
+
+                    $guestStmt = $db->prepare($guestQuery);
+
+                    foreach ($additional_guests as $guest) {
+                        $add_guest_name = htmlspecialchars(strip_tags($guest->guest_name ?? ''));
+                        $add_age_group = htmlspecialchars(strip_tags($guest->age_group ?? 'adult'));
+                        $add_email = htmlspecialchars(strip_tags($guest->email ?? ''));
+                        $add_phone = htmlspecialchars(strip_tags($guest->phone ?? ''));
+                        $add_attendance = htmlspecialchars(strip_tags($guest->attendance_status ?? 'attending'));
+
+                        if (!empty($add_guest_name)) {
+                            $guestStmt->bindParam(":rsvp_id", $rsvp_id);
+                            $guestStmt->bindParam(":guest_name", $add_guest_name);
+                            $guestStmt->bindParam(":age_group", $add_age_group);
+                            $guestStmt->bindParam(":email", $add_email);
+                            $guestStmt->bindParam(":phone", $add_phone);
+                            $guestStmt->bindParam(":attendance_status", $add_attendance);
+                            $guestStmt->execute();
+                        }
+                    }
+                }
 
                 // Mark the code as used
                 $updateCodeQuery = "UPDATE rsvp_codes
@@ -84,17 +118,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Commit transaction
                 $db->commit();
 
+                $successMessage = "RSVP submitted successfully! Thank you for confirming";
+                if ($total_guests > 1) {
+                    $successMessage .= " for you and your " . ($total_guests - 1) . " guest(s)";
+                }
+                $successMessage .= ".";
+
                 http_response_code(201);
-                echo json_encode(array("message" => "RSVP submitted successfully. Thank you!"));
+                echo json_encode(array(
+                    "success" => true,
+                    "message" => $successMessage,
+                    "rsvp_id" => $rsvp_id,
+                    "total_guests" => $total_guests
+                ));
             } else {
                 $db->rollBack();
                 http_response_code(503);
-                echo json_encode(array("message" => "Unable to submit RSVP."));
+                echo json_encode(array(
+                    "success" => false,
+                    "message" => "Unable to submit RSVP."
+                ));
             }
         } catch(Exception $e) {
             $db->rollBack();
             http_response_code(500);
-            echo json_encode(array("message" => "Error: " . $e->getMessage()));
+            echo json_encode(array(
+                "success" => false,
+                "message" => "Error: " . $e->getMessage()
+            ));
         }
     } else {
         http_response_code(400);

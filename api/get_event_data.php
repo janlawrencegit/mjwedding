@@ -32,7 +32,8 @@ try {
     $query = "SELECT * FROM gallery WHERE is_active = 1 ORDER BY display_order ASC";
     $stmt = $db->prepare($query);
     $stmt->execute();
-    $response['gallery'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $gallery = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $response['gallery'] = $gallery ? $gallery : array(); // Ensure it's always an array
 
     // Get Timeline
     $query = "SELECT * FROM timeline ORDER BY display_order ASC";

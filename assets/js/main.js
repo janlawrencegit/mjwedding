@@ -1,6 +1,9 @@
 // Global variables
 let eventData = null;
 
+// Cache buster version - change this to force fresh loads
+const CACHE_VERSION = Date.now();
+
 // Initialize everything when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
     fetchEventData();
@@ -13,6 +16,11 @@ document.addEventListener('DOMContentLoaded', function() {
 async function fetchEventData() {
     try {
         const response = await fetch('api/get_event_data.php');
+        
+        if (!response.ok) {
+            return;
+        }
+        
         eventData = await response.json();
 
         if (eventData) {
@@ -25,7 +33,7 @@ async function fetchEventData() {
             populateGuestList();
         }
     } catch (error) {
-        console.error('Error fetching event data:', error);
+        // Error fetching event data
     }
 }
 
@@ -33,7 +41,7 @@ async function fetchEventData() {
 function populateHeroSection() {
     if (eventData.event_info) {
         const info = eventData.event_info;
-        const eventTitle = info.event_title || 'Our Special Day';
+        const eventTitle = info.event_title || 'May and Lawrence Wedding';
         document.getElementById('eventTitle').textContent = eventTitle;
 
         // Update navigation title as well
@@ -49,14 +57,14 @@ function populateHeroSection() {
             document.getElementById('eventDate').textContent = eventDate.toLocaleDateString('en-US', options);
         }
 
-        if (info.hero_image) {
-            const heroImg = document.getElementById('heroImage');
-            heroImg.src = info.hero_image;
-            heroImg.style.display = 'block';
-        } else {
-            // Keep the default image from HTML if no hero_image in database
-            const heroImg = document.getElementById('heroImage');
-            heroImg.style.display = 'block';
+        const heroImg = document.getElementById('heroImage');
+        if (heroImg) {
+            if (info.hero_image) {
+                heroImg.src = info.hero_image;
+                heroImg.style.display = 'block';
+            } else {
+                heroImg.style.display = 'none';
+            }
         }
     }
 
@@ -162,38 +170,340 @@ function populateLocationSection() {
     }
 }
 
-// Populate Gallery
+// Populate Gallery - New Grid Layout
+let galleryImages = [];
+let currentLightboxIndex = 0;
+
+// Helper function to fix image paths with cache busting
+function fixImagePath(imagePath, addCacheBuster = true) {
+    if (!imagePath) return '';
+
+    let finalPath = '';
+
+    // If it's already a full URL, use it as is
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+        finalPath = imagePath;
+    }
+    // If it starts with /, construct full URL using current origin
+    else if (imagePath.startsWith('/')) {
+        finalPath = window.location.origin + imagePath;
+    }
+    // Otherwise, make it relative to current page location
+    else {
+        // Remove any leading ./ or ../
+        imagePath = imagePath.replace(/^\.\//, '').replace(/^\.\.\//, '');
+        // Get base path from current location
+        const basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/'));
+        // Construct full URL
+        if (imagePath.startsWith('/')) {
+            finalPath = window.location.origin + imagePath;
+        } else {
+            finalPath = window.location.origin + (basePath ? basePath + '/' : '/') + imagePath;
+        }
+    }
+
+    // Add cache buster for Safari iOS - forces fresh load
+    if (addCacheBuster && finalPath) {
+        const separator = finalPath.includes('?') ? '&' : '?';
+        finalPath += separator + 'v=' + CACHE_VERSION;
+    }
+
+    return finalPath;
+}
+
 function populateGallery() {
-    if (eventData.gallery && eventData.gallery.length > 0) {
-        const carouselInner = document.getElementById('carouselInner');
-        const carouselIndicators = document.getElementById('carouselIndicators');
+    const galleryGrid = document.getElementById('galleryGrid');
 
-        carouselInner.innerHTML = '';
-        carouselIndicators.innerHTML = '';
+    if (eventData && eventData.gallery && eventData.gallery.length > 0) {
+        galleryImages = eventData.gallery;
+        galleryGrid.innerHTML = '';
 
+        const totalImages = eventData.gallery.length;
+
+        // Add layout class based on image count
+        galleryGrid.classList.remove('single-image', 'seven-images');
+        if (totalImages === 1) {
+            galleryGrid.classList.add('single-image');
+        } else if (totalImages === 7) {
+            galleryGrid.classList.add('seven-images');
+        }
+
+        // Animation types for variety
+        const animations = ['fadeInUp', 'scaleIn', 'slideInLeft', 'slideInRight'];
+
+        // Optimize loading: first 2-3 images load eagerly, rest lazy
+        const eagerLoadCount = Math.min(3, totalImages);
+        
         eventData.gallery.forEach((image, index) => {
-            // Create carousel item
-            const carouselItem = document.createElement('div');
-            carouselItem.className = `carousel-item ${index === 0 ? 'active' : ''}`;
-            carouselItem.innerHTML = `
-                <img src="${image.image_path}" class="d-block w-100" alt="${image.caption || 'Gallery image'}" onerror="this.src='https://via.placeholder.com/900x500/FFE8E8/D4AF37?text=Beautiful+Moment'">
-            `;
-            carouselInner.appendChild(carouselItem);
+            const galleryItem = document.createElement('div');
 
-            // Create indicator button
-            const indicator = document.createElement('button');
-            indicator.type = 'button';
-            indicator.setAttribute('data-bs-target', '#galleryCarousel');
-            indicator.setAttribute('data-bs-slide-to', index);
-            indicator.setAttribute('aria-label', `Slide ${index + 1}`);
-            if (index === 0) {
-                indicator.className = 'active';
-                indicator.setAttribute('aria-current', 'true');
+            // Calculate layout class based on position and total images
+            let layoutClass = '';
+            if (totalImages > 1) {
+                // First image tall when 3+ images
+                if (index === 0 && totalImages >= 3) {
+                    layoutClass = 'tall';
+                }
+                // 4th image (index 3) tall when 6+ images
+                else if (index === 3 && totalImages >= 6) {
+                    layoutClass = 'tall';
+                }
             }
-            carouselIndicators.appendChild(indicator);
+
+            galleryItem.className = `gallery-item ${layoutClass}`;
+
+            // Fix image path - handle both relative and absolute paths
+            let imageSrc = fixImagePath(image.image_path);
+            if (!imageSrc) {
+                imageSrc = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="600" height="400"%3E%3Crect fill="%23FFE8E8" width="600" height="400"/%3E%3Ctext fill="%238B4513" font-family="Arial" font-size="20" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3EImage Missing%3C/text%3E%3C/svg%3E';
+            }
+            
+            // Performance optimizations
+            const isEager = index < eagerLoadCount;
+            const loadingAttr = isEager ? 'eager' : 'lazy';
+            const fetchPriority = isEager && index === 0 ? 'high' : 'auto';
+            
+            // Preload first image for faster initial render
+            if (index === 0) {
+                const preloadLink = document.createElement('link');
+                preloadLink.rel = 'preload';
+                preloadLink.as = 'image';
+                preloadLink.href = imageSrc;
+                document.head.appendChild(preloadLink);
+            }
+            
+            // Calculate optimal image dimensions based on viewport
+            const isMobile = window.innerWidth <= 768;
+            const isTablet = window.innerWidth > 768 && window.innerWidth <= 1024;
+            
+            // Set appropriate dimensions for different screen sizes
+            let imgWidth = 800;
+            let imgHeight = 600;
+            
+            if (isMobile) {
+                imgWidth = 400;
+                imgHeight = 300;
+            } else if (isTablet) {
+                imgWidth = 600;
+                imgHeight = 450;
+            }
+            
+            galleryItem.innerHTML = `
+                <div class="skeleton-loader"></div>
+                <img src="${imageSrc}" alt="${image.caption || 'Gallery image'}"
+                     loading="${loadingAttr}"
+                     fetchpriority="${fetchPriority}"
+                     decoding="async"
+                     width="${imgWidth}"
+                     height="${imgHeight}">
+                <div class="gallery-overlay">
+                    <div class="gallery-overlay-icon">
+                        <i class="fas fa-expand"></i>
+                    </div>
+                </div>
+            `;
+            
+            // Get the img element and add event listeners properly
+            const imgElement = galleryItem.querySelector('img');
+            const skeletonElement = galleryItem.querySelector('.skeleton-loader');
+            
+            // Handle image load - Safari iOS compatible
+            const handleImageLoad = function() {
+                this.classList.add('loaded');
+                // Add class to parent for CSS-based skeleton hiding (Safari iOS fix)
+                galleryItem.classList.add('image-loaded');
+                if (skeletonElement && skeletonElement.parentElement) {
+                    skeletonElement.style.opacity = '0';
+                    skeletonElement.style.display = 'none';
+                    setTimeout(() => {
+                        if (skeletonElement.parentElement) {
+                            skeletonElement.remove();
+                        }
+                    }, 300);
+                }
+            };
+            
+            // Handle image error
+            const handleImageError = function() {
+                if (skeletonElement && skeletonElement.parentElement) {
+                    skeletonElement.remove();
+                }
+                this.style.display = 'none';
+                this.parentElement.style.background = 'linear-gradient(135deg, #f5f5f5, #e8e8e8)';
+            };
+            
+            // Check if image is already loaded (cached images) - Safari iOS fix
+            if (imgElement.complete && imgElement.naturalWidth > 0) {
+                handleImageLoad.call(imgElement);
+            } else {
+                imgElement.addEventListener('load', handleImageLoad, { once: true });
+                imgElement.addEventListener('error', handleImageError, { once: true });
+
+                // Safari iOS fallback - force check after a short delay
+                setTimeout(() => {
+                    if (imgElement.complete && imgElement.naturalWidth > 0 && !imgElement.classList.contains('loaded')) {
+                        handleImageLoad.call(imgElement);
+                    }
+                }, 500);
+            }
+
+            // Add click event for lightbox
+            galleryItem.addEventListener('click', () => openLightbox(index));
+
+            // Add staggered animation with variety
+            const animationType = animations[index % animations.length];
+            galleryItem.style.animationDelay = `${index * 0.15}s`;
+            galleryItem.style.animation = `${animationType} 0.6s ease-out forwards`;
+            galleryItem.style.opacity = '0';
+
+            galleryGrid.appendChild(galleryItem);
+        });
+        
+        // Use Intersection Observer for better lazy loading performance
+        initLazyImageObserver();
+
+        // Update lightbox total
+        document.getElementById('lightboxTotal').textContent = galleryImages.length;
+
+        // Safari iOS fallback - force all images to show after delay
+        setTimeout(() => {
+            document.querySelectorAll('.gallery-item img').forEach(img => {
+                if (img.complete && img.naturalWidth > 0) {
+                    img.classList.add('loaded');
+                    img.closest('.gallery-item')?.classList.add('image-loaded');
+                    const skeleton = img.closest('.gallery-item')?.querySelector('.skeleton-loader');
+                    if (skeleton) {
+                        skeleton.style.display = 'none';
+                    }
+                }
+            });
+        }, 1000);
+    } else {
+        // Show placeholder if no images
+        galleryGrid.innerHTML = `
+            <div class="gallery-item featured" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8f4f0, #e8e4e0); min-height: 300px; width: 100%;">
+                <div style="text-align: center; color: #999;">
+                    <i class="fas fa-camera" style="font-size: 3rem; margin-bottom: 15px; opacity: 0.5;"></i>
+                    <p style="font-style: italic;">Gallery photos coming soon...</p>
+                </div>
+            </div>
+        `;
+    }
+}
+
+// Intersection Observer for optimized lazy loading
+function initLazyImageObserver() {
+    // Only use if Intersection Observer is supported
+    if ('IntersectionObserver' in window) {
+        const imageObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    const galleryItem = img.closest('.gallery-item');
+                    
+                    // Force image to load if it hasn't started yet
+                    if (img.complete === false && img.naturalWidth === 0) {
+                        // Image hasn't loaded, trigger load
+                        const currentSrc = img.src;
+                        img.src = ''; // Clear src
+                        img.src = currentSrc; // Reload
+                    }
+                    
+                    // Ensure visibility after animation
+                    if (galleryItem) {
+                        setTimeout(() => {
+                            galleryItem.style.opacity = '1';
+                            if (img.complete) {
+                                img.classList.add('loaded');
+                            }
+                        }, 100);
+                    }
+                    
+                    observer.unobserve(img);
+                }
+            });
+        }, {
+            rootMargin: '100px' // Start loading 100px before image enters viewport
+        });
+
+        // Observe all lazy-loaded images
+        const lazyImages = document.querySelectorAll('.gallery-item img[loading="lazy"]');
+        lazyImages.forEach(img => {
+            imageObserver.observe(img);
         });
     }
 }
+
+// Lightbox Functions
+function openLightbox(index) {
+    currentLightboxIndex = index;
+    const lightbox = document.getElementById('galleryLightbox');
+    const lightboxImage = document.getElementById('lightboxImage');
+
+    // Fix image path for Safari iOS - ensure absolute path
+    let imageSrc = fixImagePath(galleryImages[index].image_path);
+    lightboxImage.src = imageSrc;
+    document.getElementById('lightboxCurrent').textContent = index + 1;
+
+    lightbox.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    // Add keyboard navigation
+    document.addEventListener('keydown', handleLightboxKeyboard);
+}
+
+function closeLightbox() {
+    const lightbox = document.getElementById('galleryLightbox');
+    lightbox.classList.remove('active');
+    document.body.style.overflow = '';
+
+    // Remove keyboard listener
+    document.removeEventListener('keydown', handleLightboxKeyboard);
+}
+
+function navigateLightbox(direction) {
+    currentLightboxIndex += direction;
+
+    // Loop around
+    if (currentLightboxIndex < 0) {
+        currentLightboxIndex = galleryImages.length - 1;
+    } else if (currentLightboxIndex >= galleryImages.length) {
+        currentLightboxIndex = 0;
+    }
+
+    const lightboxImage = document.getElementById('lightboxImage');
+    lightboxImage.style.opacity = '0';
+
+    setTimeout(() => {
+        // Fix image path for Safari iOS - ensure absolute path
+        let imageSrc = fixImagePath(galleryImages[currentLightboxIndex].image_path);
+        lightboxImage.src = imageSrc;
+        document.getElementById('lightboxCurrent').textContent = currentLightboxIndex + 1;
+        lightboxImage.style.opacity = '1';
+    }, 150);
+}
+
+function handleLightboxKeyboard(e) {
+    if (e.key === 'Escape') {
+        closeLightbox();
+    } else if (e.key === 'ArrowLeft') {
+        navigateLightbox(-1);
+    } else if (e.key === 'ArrowRight') {
+        navigateLightbox(1);
+    }
+}
+
+// Close lightbox when clicking outside the image
+document.addEventListener('DOMContentLoaded', function() {
+    const lightbox = document.getElementById('galleryLightbox');
+    if (lightbox) {
+        lightbox.addEventListener('click', function(e) {
+            if (e.target === lightbox || e.target.classList.contains('lightbox-content')) {
+                closeLightbox();
+            }
+        });
+    }
+});
 
 // Populate Timeline
 function populateTimeline() {
@@ -231,6 +541,8 @@ function formatTime(timeString) {
 
 // Populate Guest List
 function populateGuestList() {
+    const guestSection = document.getElementById('guests');
+
     if (eventData.guests && eventData.guests.length > 0) {
         const container = document.getElementById('waterfallContainer');
         container.innerHTML = '';
@@ -241,10 +553,388 @@ function populateGuestList() {
             guestCard.style.animationDelay = `${index * 0.1}s`;
             guestCard.innerHTML = `
                 <div class="guest-name">${guest.guest_name}</div>
-                ${guest.family_name ? `<div class="family-name">${guest.family_name}</div>` : ''}
             `;
             container.appendChild(guestCard);
         });
+
+        // Show the section
+        if (guestSection) guestSection.style.display = 'block';
+    } else {
+        // Hide the section and nav links if no guests
+        if (guestSection) guestSection.style.display = 'none';
+
+        // Hide guest navigation links
+        document.querySelectorAll('a[href="#guests"]').forEach(link => {
+            link.style.display = 'none';
+        });
+
+        // Hide guest dot navigation
+        document.querySelectorAll('.dot-link[data-section="guests"]').forEach(dot => {
+            dot.style.display = 'none';
+        });
+    }
+}
+
+// ========== RSVP FORM FUNCTIONALITY ==========
+
+let guestCounter = 1;
+let maxAllowedGuests = 1;
+let rsvpCodeValidated = false;
+let rsvpCodeCounter = 0;
+let validatedRSVPCodes = []; // Store validated additional codes
+
+// Validate RSVP Code on keyup (with debounce)
+let validateTimeout;
+document.addEventListener('DOMContentLoaded', function() {
+    const rsvpCodeInput = document.getElementById('rsvpCode');
+    if (rsvpCodeInput) {
+        rsvpCodeInput.addEventListener('keyup', function() {
+            clearTimeout(validateTimeout);
+            validateTimeout = setTimeout(() => {
+                validateRSVPCode(this.value);
+            }, 300); // Wait 300ms after user stops typing
+        });
+    }
+});
+
+// Validate RSVP Code
+async function validateRSVPCode(code) {
+    const codeInput = document.getElementById('rsvpCode');
+    const codeInfo = document.getElementById('rsvpCodeInfo');
+    const alertInfo = document.getElementById('alertInfo');
+    const additionalGuestsSection = document.getElementById('additionalGuestsSection');
+
+    // Reset state
+    alertInfo.classList.remove('show');
+    rsvpCodeValidated = false;
+    additionalGuestsSection.style.display = 'none';
+
+    if (!code || code.length < 5) {
+        codeInfo.innerHTML = '<i class="fas fa-info-circle"></i> Your unique code was sent to you personally along with this invitation';
+        codeInfo.style.color = '#666';
+        return;
+    }
+
+    try {
+        codeInfo.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validating code...';
+        codeInfo.style.color = '#666';
+
+        const response = await fetch(`api/validate_rsvp_code.php?code=${encodeURIComponent(code)}`);
+        const result = await response.json();
+
+        if (result.success) {
+            rsvpCodeValidated = true;
+            maxAllowedGuests = result.data.allowed_guests;
+
+            codeInfo.innerHTML = `<i class="fas fa-check-circle"></i> Valid code for ${result.data.guest_name}`;
+            codeInfo.style.color = '#28a745';
+
+            // Show info about allowed guests
+            if (maxAllowedGuests > 1) {
+                alertInfo.innerHTML = `<i class="fas fa-users"></i> This code allows up to <strong>${maxAllowedGuests} guests</strong> (including yourself). You can add ${maxAllowedGuests - 1} additional guest(s).`;
+                alertInfo.classList.add('show');
+                additionalGuestsSection.style.display = 'block';
+
+                // Update add guest button state
+                updateAddGuestButtonState();
+            }
+
+            // Pre-fill guest name if available
+            const guestNameInput = document.getElementById('guestName');
+            if (guestNameInput && !guestNameInput.value && result.data.guest_name) {
+                guestNameInput.value = result.data.guest_name;
+            }
+
+            // Pre-fill email if available
+            const emailInput = document.getElementById('email');
+            if (emailInput && !emailInput.value && result.data.email) {
+                emailInput.value = result.data.email;
+            }
+
+        } else {
+            codeInfo.innerHTML = `<i class="fas fa-times-circle"></i> ${result.message}`;
+            codeInfo.style.color = '#dc3545';
+            maxAllowedGuests = 1;
+        }
+
+    } catch (error) {
+        console.error('Validation error:', error);
+        codeInfo.innerHTML = '<i class="fas fa-exclamation-circle"></i> Error validating code. Please try again.';
+        codeInfo.style.color = '#dc3545';
+    }
+}
+
+// Add guest field
+function addGuestField() {
+    const container = document.getElementById('additionalGuestsContainer');
+    const currentGuestCount = container.querySelectorAll('.guest-entry').length;
+
+    // Check if we've reached the max
+    if (currentGuestCount >= maxAllowedGuests - 1) {
+        return;
+    }
+
+    guestCounter++;
+    const guestNumber = currentGuestCount + 2; // +2 because primary is 1
+
+    const guestEntry = document.createElement('div');
+    guestEntry.className = 'guest-entry';
+    guestEntry.id = `guest-${guestCounter}`;
+    guestEntry.innerHTML = `
+        <div class="guest-entry-header">
+            <h5 class="guest-entry-title">Guest ${guestNumber}</h5>
+            <button type="button" class="btn-remove-guest" onclick="removeGuestField(${guestCounter})">
+                <i class="fas fa-times"></i> Remove
+            </button>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="additionalGuestName${guestCounter}">Full Name *</label>
+                    <input type="text" class="form-control additional-guest-name"
+                           id="additionalGuestName${guestCounter}"
+                           name="additionalGuestName${guestCounter}"
+                           required
+                           placeholder="Enter guest's full name">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label>Age Group *</label>
+                    <div class="age-group-selector">
+                        <div class="age-group-option">
+                            <input type="radio" id="ageAdult${guestCounter}"
+                                   name="ageGroup${guestCounter}"
+                                   value="adult"
+                                   checked>
+                            <label for="ageAdult${guestCounter}">Adult</label>
+                        </div>
+                        <div class="age-group-option">
+                            <input type="radio" id="ageChild${guestCounter}"
+                                   name="ageGroup${guestCounter}"
+                                   value="child">
+                            <label for="ageChild${guestCounter}">Child</label>
+                        </div>
+                        <div class="age-group-option">
+                            <input type="radio" id="ageInfant${guestCounter}"
+                                   name="ageGroup${guestCounter}"
+                                   value="infant">
+                            <label for="ageInfant${guestCounter}">Infant</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="additionalGuestEmail${guestCounter}">Email (Optional)</label>
+                    <input type="email" class="form-control"
+                           id="additionalGuestEmail${guestCounter}"
+                           name="additionalGuestEmail${guestCounter}"
+                           placeholder="guest@example.com">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="additionalGuestPhone${guestCounter}">Phone (Optional)</label>
+                    <input type="tel" class="form-control"
+                           id="additionalGuestPhone${guestCounter}"
+                           name="additionalGuestPhone${guestCounter}"
+                           placeholder="+63 912 345 6789">
+                </div>
+            </div>
+        </div>
+    `;
+
+    container.appendChild(guestEntry);
+    updateAddGuestButtonState();
+
+    // Animate entry
+    guestEntry.style.opacity = '0';
+    guestEntry.style.transform = 'translateY(-20px)';
+    setTimeout(() => {
+        guestEntry.style.transition = 'all 0.3s ease';
+        guestEntry.style.opacity = '1';
+        guestEntry.style.transform = 'translateY(0)';
+    }, 10);
+}
+
+// Remove guest field
+function removeGuestField(id) {
+    const guestEntry = document.getElementById(`guest-${id}`);
+    if (guestEntry) {
+        guestEntry.style.transition = 'all 0.3s ease';
+        guestEntry.style.opacity = '0';
+        guestEntry.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+            guestEntry.remove();
+            updateGuestNumbers();
+            updateAddGuestButtonState();
+        }, 300);
+    }
+}
+
+// Update guest numbers after removal
+function updateGuestNumbers() {
+    const container = document.getElementById('additionalGuestsContainer');
+    const entries = container.querySelectorAll('.guest-entry');
+    entries.forEach((entry, index) => {
+        const title = entry.querySelector('.guest-entry-title');
+        if (title) {
+            title.textContent = `Guest ${index + 2}`;
+        }
+    });
+}
+
+// Update add guest button state
+function updateAddGuestButtonState() {
+    const addButton = document.getElementById('addGuestBtn');
+    const container = document.getElementById('additionalGuestsContainer');
+    const currentGuestCount = container.querySelectorAll('.guest-entry').length;
+
+    if (currentGuestCount >= maxAllowedGuests - 1) {
+        addButton.disabled = true;
+        addButton.innerHTML = '<i class="fas fa-check"></i> Max Guests Reached';
+    } else {
+        addButton.disabled = false;
+        addButton.innerHTML = `<i class="fas fa-plus"></i> Add Guest (${currentGuestCount + 1}/${maxAllowedGuests - 1})`;
+    }
+}
+
+// ========== ADDITIONAL RSVP CODES FUNCTIONALITY ==========
+
+// Add RSVP Code field
+function addRSVPCodeField() {
+    rsvpCodeCounter++;
+    const container = document.getElementById('additionalRSVPCodesContainer');
+
+    const codeEntry = document.createElement('div');
+    codeEntry.className = 'guest-entry';
+    codeEntry.id = `rsvpcode-${rsvpCodeCounter}`;
+    codeEntry.innerHTML = `
+        <div class="guest-entry-header">
+            <h5 class="guest-entry-title">Additional Code #${rsvpCodeCounter}</h5>
+            <button type="button" class="btn-remove-guest" onclick="removeRSVPCodeField(${rsvpCodeCounter})">
+                <i class="fas fa-times"></i> Remove
+            </button>
+        </div>
+
+        <div class="form-group">
+            <label for="additionalCode${rsvpCodeCounter}">RSVP Code *</label>
+            <input type="text" class="form-control additional-rsvp-code"
+                   id="additionalCode${rsvpCodeCounter}"
+                   placeholder="Enter RSVP code (e.g., MJWED-XYZ789)"
+                   style="text-transform: uppercase; letter-spacing: 1px;"
+                   data-code-id="${rsvpCodeCounter}">
+            <small id="additionalCodeInfo${rsvpCodeCounter}" style="color: #666; font-size: 0.9rem; display: block; margin-top: 5px;">
+                <i class="fas fa-info-circle"></i> Enter the RSVP code
+            </small>
+        </div>
+    `;
+
+    container.appendChild(codeEntry);
+
+    // Add event listener for validation
+    const input = document.getElementById(`additionalCode${rsvpCodeCounter}`);
+    input.addEventListener('keyup', function() {
+        clearTimeout(validateTimeout);
+        validateTimeout = setTimeout(() => {
+            validateAdditionalRSVPCode(this.value, rsvpCodeCounter);
+        }, 300);
+    });
+
+    // Animate entry
+    codeEntry.style.opacity = '0';
+    codeEntry.style.transform = 'translateY(-20px)';
+    setTimeout(() => {
+        codeEntry.style.transition = 'all 0.3s ease';
+        codeEntry.style.opacity = '1';
+        codeEntry.style.transform = 'translateY(0)';
+    }, 10);
+}
+
+// Remove RSVP Code field
+function removeRSVPCodeField(id) {
+    const codeEntry = document.getElementById(`rsvpcode-${id}`);
+    if (codeEntry) {
+        codeEntry.style.transition = 'all 0.3s ease';
+        codeEntry.style.opacity = '0';
+        codeEntry.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+            codeEntry.remove();
+            // Remove from validated codes array
+            validatedRSVPCodes = validatedRSVPCodes.filter(c => c.id !== id);
+        }, 300);
+    }
+}
+
+// Validate Additional RSVP Code
+async function validateAdditionalRSVPCode(code, codeId) {
+    const codeInfo = document.getElementById(`additionalCodeInfo${codeId}`);
+
+    if (!code || code.length < 5) {
+        codeInfo.innerHTML = '<i class="fas fa-info-circle"></i> Enter the RSVP code';
+        codeInfo.style.color = '#666';
+        // Remove from validated array
+        validatedRSVPCodes = validatedRSVPCodes.filter(c => c.id !== codeId);
+        return;
+    }
+
+    try {
+        codeInfo.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validating code...';
+        codeInfo.style.color = '#666';
+
+        const response = await fetch(`api/validate_rsvp_code.php?code=${encodeURIComponent(code)}`);
+        const result = await response.json();
+
+        if (result.success) {
+            // Show info with allowed guests count
+            let infoText = `<i class="fas fa-check-circle"></i> Valid code for ${result.data.guest_name}`;
+
+            if (result.data.allowed_guests > 1) {
+                infoText += ` (${result.data.allowed_guests} guests allowed)`;
+                codeInfo.innerHTML = infoText;
+                codeInfo.style.color = '#28a745';
+            } else {
+                infoText += ` (single guest only)`;
+                codeInfo.innerHTML = infoText;
+                codeInfo.style.color = '#ff8c00'; // Orange color for warning
+            }
+
+            // Add to validated codes array
+            const existingIndex = validatedRSVPCodes.findIndex(c => c.id === codeId);
+            if (existingIndex >= 0) {
+                validatedRSVPCodes[existingIndex] = {
+                    id: codeId,
+                    code: code.trim().toUpperCase(),
+                    guest_name: result.data.guest_name,
+                    email: result.data.email || '',
+                    allowed_guests: result.data.allowed_guests
+                };
+            } else {
+                validatedRSVPCodes.push({
+                    id: codeId,
+                    code: code.trim().toUpperCase(),
+                    guest_name: result.data.guest_name,
+                    email: result.data.email || '',
+                    allowed_guests: result.data.allowed_guests
+                });
+            }
+        } else {
+            codeInfo.innerHTML = `<i class="fas fa-times-circle"></i> ${result.message}`;
+            codeInfo.style.color = '#dc3545';
+            // Remove from validated array
+            validatedRSVPCodes = validatedRSVPCodes.filter(c => c.id !== codeId);
+        }
+
+    } catch (error) {
+        console.error('Additional code validation error:', error);
+        codeInfo.innerHTML = '<i class="fas fa-exclamation-circle"></i> Error validating code';
+        codeInfo.style.color = '#dc3545';
+        validatedRSVPCodes = validatedRSVPCodes.filter(c => c.id !== codeId);
     }
 }
 
@@ -256,46 +946,161 @@ async function submitRSVP(event) {
     const submitBtn = document.getElementById('submitBtn');
     const alertSuccess = document.getElementById('alertSuccess');
     const alertError = document.getElementById('alertError');
+    const alertInfo = document.getElementById('alertInfo');
 
     // Hide previous alerts
     alertSuccess.classList.remove('show');
     alertError.classList.remove('show');
+    alertInfo.classList.remove('show');
+
+    // Validate RSVP code
+    if (!rsvpCodeValidated) {
+        alertError.textContent = 'Please enter a valid RSVP code before submitting.';
+        alertError.classList.add('show');
+        alertError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
 
     // Disable button and show loading
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span class="loading"></span> Submitting...';
 
-    // Gather form data
-    const formData = {
+    // Gather primary guest data
+    const primaryFormData = {
         rsvp_code: document.getElementById('rsvpCode').value.trim().toUpperCase(),
         guest_name: document.getElementById('guestName').value,
         email: document.getElementById('email').value,
         phone: document.getElementById('phone').value,
         attendance_status: document.querySelector('input[name="attendance"]:checked')?.value,
-        message: document.getElementById('message').value
+        message: document.getElementById('message').value,
+        additional_guests: []
     };
 
+    // Gather additional guests data (for primary code)
+    const additionalGuestEntries = document.querySelectorAll('.guest-entry');
+    additionalGuestEntries.forEach((entry, index) => {
+        const id = entry.id.replace('guest-', '');
+        const nameInput = entry.querySelector(`#additionalGuestName${id}`);
+        const ageGroupInput = entry.querySelector(`input[name="ageGroup${id}"]:checked`);
+        const emailInput = entry.querySelector(`#additionalGuestEmail${id}`);
+        const phoneInput = entry.querySelector(`#additionalGuestPhone${id}`);
+
+        if (nameInput && nameInput.value) {
+            primaryFormData.additional_guests.push({
+                guest_name: nameInput.value,
+                age_group: ageGroupInput ? ageGroupInput.value : 'adult',
+                email: emailInput ? emailInput.value : '',
+                phone: phoneInput ? phoneInput.value : '',
+                attendance_status: 'attending' // Default for additional guests
+            });
+        }
+    });
+
     try {
-        const response = await fetch('api/submit_rsvp.php', {
+        let totalCodesSubmitted = 0;
+        let totalGuestsSubmitted = 0;
+        let failedCodes = [];
+
+        // Submit primary RSVP code first
+        const primaryResponse = await fetch('api/submit_rsvp.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(formData)
+            body: JSON.stringify(primaryFormData)
         });
 
-        const result = await response.json();
+        const primaryResult = await primaryResponse.json();
 
-        if (response.ok) {
-            alertSuccess.textContent = result.message;
-            alertSuccess.classList.add('show');
-            form.reset();
-
-            // Scroll to success message
-            alertSuccess.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (primaryResponse.ok || primaryResult.success) {
+            totalCodesSubmitted++;
+            totalGuestsSubmitted += primaryResult.total_guests || 1;
         } else {
-            throw new Error(result.message);
+            throw new Error(primaryResult.message || 'Failed to submit primary RSVP code');
         }
+
+        // Submit additional RSVP codes if any
+        if (validatedRSVPCodes.length > 0) {
+            submitBtn.innerHTML = `<span class="loading"></span> Submitting additional codes (${totalCodesSubmitted}/${validatedRSVPCodes.length + 1})...`;
+
+            for (const additionalCode of validatedRSVPCodes) {
+                try {
+                    const additionalFormData = {
+                        rsvp_code: additionalCode.code,
+                        guest_name: additionalCode.guest_name,
+                        email: additionalCode.email ? String(additionalCode.email) : '',
+                        phone: '',
+                        attendance_status: 'attending',
+                        message: `Submitted together with primary code: ${primaryFormData.rsvp_code}`,
+                        additional_guests: []
+                    };
+
+                    console.log('Submitting additional code:', additionalFormData);
+
+                    const additionalResponse = await fetch('api/submit_rsvp.php', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(additionalFormData)
+                    });
+
+                    const additionalResult = await additionalResponse.json();
+
+                    if (additionalResponse.ok || additionalResult.success) {
+                        totalCodesSubmitted++;
+                        totalGuestsSubmitted += additionalResult.total_guests || 1;
+                    } else {
+                        failedCodes.push({
+                            code: additionalCode.code,
+                            reason: additionalResult.message
+                        });
+                    }
+
+                    // Update loading message
+                    submitBtn.innerHTML = `<span class="loading"></span> Submitting additional codes (${totalCodesSubmitted}/${validatedRSVPCodes.length + 1})...`;
+                } catch (error) {
+                    failedCodes.push({
+                        code: additionalCode.code,
+                        reason: error.message
+                    });
+                }
+            }
+        }
+
+        // Show success message
+        let successMessage = `Successfully submitted ${totalCodesSubmitted} RSVP code${totalCodesSubmitted > 1 ? 's' : ''} for ${totalGuestsSubmitted} guest${totalGuestsSubmitted > 1 ? 's' : ''}!`;
+
+        if (failedCodes.length > 0) {
+            successMessage += `\n\nHowever, ${failedCodes.length} code${failedCodes.length > 1 ? 's' : ''} failed:\n`;
+            failedCodes.forEach(failed => {
+                successMessage += `- ${failed.code}: ${failed.reason}\n`;
+            });
+        }
+
+        alertSuccess.textContent = successMessage;
+        alertSuccess.classList.add('show');
+        form.reset();
+
+        // Reset form state
+        rsvpCodeValidated = false;
+        maxAllowedGuests = 1;
+        guestCounter = 1;
+        rsvpCodeCounter = 0;
+        validatedRSVPCodes = [];
+
+        // Clear containers
+        document.getElementById('additionalGuestsContainer').innerHTML = '';
+        document.getElementById('additionalGuestsSection').style.display = 'none';
+        document.getElementById('additionalRSVPCodesContainer').innerHTML = '';
+
+        // Reset info messages
+        document.getElementById('rsvpCodeInfo').innerHTML = '<i class="fas fa-info-circle"></i> Your unique code was sent to you personally along with this invitation';
+        document.getElementById('rsvpCodeInfo').style.color = '#666';
+
+        // Scroll to success message
+        alertSuccess.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
     } catch (error) {
         alertError.textContent = error.message || 'An error occurred. Please try again.';
         alertError.classList.add('show');
@@ -306,7 +1111,11 @@ async function submitRSVP(event) {
     }
 }
 
-// Scroll Animations
+// Scroll Animations with Section Fade Transition
+let currentSectionIndex = 0;
+let isScrollFading = false;
+let scrollFadeOverlay = null;
+
 function initScrollAnimations() {
     const observerOptions = {
         threshold: 0.1,
@@ -332,22 +1141,119 @@ function initScrollAnimations() {
             observer.observe(item);
         });
     }, 1000);
+
+    // Initialize scroll fade transition
+    initScrollFadeTransition();
 }
 
-// Smooth Scroll
+// Initialize scroll-based blur transition between sections
+function initScrollFadeTransition() {
+    const sections = document.querySelectorAll('section[id]');
+
+    // Add CSS transition to all sections for smooth blur
+    sections.forEach(section => {
+        section.style.transition = 'filter 0.3s ease-out, opacity 0.3s ease-out';
+    });
+
+    let lastScrollY = window.scrollY;
+
+    // Use scroll event for more precise control
+    window.addEventListener('scroll', () => {
+        const currentScrollY = window.scrollY;
+        const scrollingDown = currentScrollY > lastScrollY;
+        const viewportHeight = window.innerHeight;
+
+        // Only blur when section is almost gone (less than 30% visible)
+        const blurThreshold = viewportHeight * 0.3;
+
+        sections.forEach(section => {
+            const rect = section.getBoundingClientRect();
+
+            // Section is leaving through TOP (scrolling down)
+            if (rect.top < 0 && rect.bottom > 0 && rect.bottom < blurThreshold) {
+                if (scrollingDown) {
+                    // Only blur when less than 30% is visible
+                    const visiblePortion = rect.bottom / blurThreshold;
+                    const blurAmount = Math.max(0, (1 - visiblePortion) * 6);
+                    section.style.filter = `blur(${blurAmount}px)`;
+                    section.style.opacity = Math.max(0.4, visiblePortion);
+                } else {
+                    section.style.filter = 'blur(0px)';
+                    section.style.opacity = '1';
+                }
+            }
+            // Section is leaving through BOTTOM (scrolling up)
+            else if (rect.top > viewportHeight - blurThreshold && rect.top < viewportHeight && rect.bottom > viewportHeight) {
+                if (!scrollingDown) {
+                    // Only blur when less than 30% is visible
+                    const visiblePortion = (viewportHeight - rect.top) / blurThreshold;
+                    const blurAmount = Math.max(0, (1 - visiblePortion) * 6);
+                    section.style.filter = `blur(${blurAmount}px)`;
+                    section.style.opacity = Math.max(0.4, visiblePortion);
+                } else {
+                    section.style.filter = 'blur(0px)';
+                    section.style.opacity = '1';
+                }
+            }
+            // Section is visible (any other case) - keep clear
+            else {
+                section.style.filter = 'blur(0px)';
+                section.style.opacity = '1';
+            }
+        });
+
+        lastScrollY = currentScrollY;
+    });
+}
+
+// Smooth Scroll with Custom Easing
 function initSmoothScroll() {
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             e.preventDefault();
-            const target = document.querySelector(this.getAttribute('href'));
+            const targetId = this.getAttribute('href');
+            const target = document.querySelector(targetId);
             if (target) {
-                target.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
+                // On mobile, wait for menu to fully close before calculating scroll
+                const isMobile = window.innerWidth <= 768;
+                if (isMobile) {
+                    // Wait for menu to close completely
+                    setTimeout(() => {
+                        smoothScrollTo(target);
+                    }, 350);
+                } else {
+                    smoothScrollTo(target);
+                }
             }
         });
     });
+}
+
+// Custom smooth scroll - simple and accurate
+function smoothScrollTo(element) {
+    // Use small offset to ensure section title is fully visible below navbar
+    const isMobile = window.innerWidth <= 768;
+    // Mobile navbar is ~45px, add 5px buffer = 50px offset
+    // Desktop navbar is ~80px, add 10px buffer = 90px offset
+    const offset = isMobile ? 50 : 90;
+
+    // Use getBoundingClientRect for accurate position
+    const rect = element.getBoundingClientRect();
+    const absoluteTop = rect.top + window.pageYOffset;
+
+    // Scroll target: section top minus offset
+    const scrollTarget = absoluteTop - offset;
+
+    // Scroll to target
+    window.scrollTo({
+        top: scrollTarget,
+        behavior: 'smooth'
+    });
+
+    // Force update active state after scroll completes
+    setTimeout(() => {
+        updateActiveNavLink();
+    }, 600);
 }
 
 // Parallax effect for hero section
@@ -398,8 +1304,7 @@ function initNavigation() {
         }
     });
 
-    // Add scrolled class to navbar on scroll and hide on scroll down
-    let lastScrollTop = 0;
+    // Add scrolled class to navbar on scroll (navbar stays visible)
     window.addEventListener('scroll', function() {
         let scrollTop = window.pageYOffset || document.documentElement.scrollTop;
 
@@ -408,14 +1313,6 @@ function initNavigation() {
         } else {
             navbar.classList.remove('scrolled');
         }
-
-        // Hide navbar on scroll down, show on scroll up
-        if (scrollTop > lastScrollTop && scrollTop > 100) {
-            navbar.style.transform = 'translateY(-100%)';
-        } else {
-            navbar.style.transform = 'translateY(0)';
-        }
-        lastScrollTop = scrollTop;
 
         // Update active link based on scroll position
         updateActiveNavLink();
@@ -431,30 +1328,34 @@ function updateActiveNavLink() {
     const navLinks = document.querySelectorAll('.nav-link');
     const dotLinks = document.querySelectorAll('.dot-link');
 
-    let currentSection = '';
-    const scrollPosition = window.scrollY + 100; // Offset for navbar height
+    // Use fixed navbar height for consistency
+    const isMobile = window.innerWidth <= 768;
+    const navbarHeight = isMobile ? 45 : 80;
 
+    let currentSection = 'hero';
+
+    // Check each section using getBoundingClientRect
     sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        const sectionHeight = section.offsetHeight;
-
-        if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
+        const rect = section.getBoundingClientRect();
+        // Section is "active" when its top is at or above the check point
+        // and its bottom is still below it
+        if (rect.top <= navbarHeight + 20 && rect.bottom > navbarHeight + 20) {
             currentSection = section.getAttribute('id');
         }
     });
 
+    // Update nav links
     navLinks.forEach(link => {
         link.classList.remove('active');
-        const href = link.getAttribute('href');
-        if (href === `#${currentSection}`) {
+        if (link.getAttribute('href') === `#${currentSection}`) {
             link.classList.add('active');
         }
     });
 
+    // Update dot links
     dotLinks.forEach(link => {
         link.classList.remove('active');
-        const section = link.getAttribute('data-section');
-        if (section === currentSection) {
+        if (link.getAttribute('data-section') === currentSection) {
             link.classList.add('active');
         }
     });

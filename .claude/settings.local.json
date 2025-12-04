@@ -14,7 +14,8 @@
       "Bash(\"c:\\xampp\\htdocs\\mjwedding\\admin\\index.php\")",
       "Bash(echo:*)",
       "Bash(php -r:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []

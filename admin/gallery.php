@@ -1,6 +1,7 @@
 <?php
 require_once 'auth_check.php';
 require_once '../config/database.php';
+require_once 'includes/image_compressor.php';
 
 $database = new Database();
 $db = $database->getConnection();
@@ -38,13 +39,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     throw new Exception('File size too large. Maximum size is 60MB.');
                 }
 
-                // Generate unique filename
-                $new_filename = 'gallery_' . time() . '_' . rand(1000, 9999) . '.' . $file_ext;
-                $upload_path = $upload_dir . $new_filename;
+                // Generate unique filename (will be converted to .jpg after compression)
+                $temp_filename = 'gallery_' . time() . '_' . rand(1000, 9999);
+                $temp_path = $upload_dir . $temp_filename . '.' . $file_ext;
 
-                // Move uploaded file
-                if (move_uploaded_file($file_tmp, $upload_path)) {
-                    $image_path = 'uploads/gallery/' . $new_filename;
+                // Move uploaded file to temp location first
+                if (move_uploaded_file($file_tmp, $temp_path)) {
+                    // Compress and optimize image
+                    $compressed_filename = getOptimizedFilename($temp_filename . '.' . $file_ext);
+                    $compressed_path = $upload_dir . $compressed_filename;
+                    
+                    $compressed_result = compressImage($temp_path, $compressed_path, 1920, 1080, 85);
+                    
+                    // Delete temp file
+                    if (file_exists($temp_path)) {
+                        unlink($temp_path);
+                    }
+                    
+                    if ($compressed_result) {
+                        // Use compressed image path
+                        $image_path = 'uploads/gallery/' . $compressed_filename;
+                    } else {
+                        // If compression failed, use original (fallback)
+                        throw new Exception('Failed to compress image. Please try again.');
+                    }
                 } else {
                     throw new Exception('Failed to upload file.');
                 }
@@ -86,7 +104,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $stmt->bindParam(':is_active', $is_active);
 
             if ($stmt->execute()) {
-                $_SESSION['success_message'] = 'Gallery image saved successfully!';
+                $original_size = isset($file_size) ? round($file_size / 1024, 2) . ' KB' : '';
+                $compressed_size = file_exists('../' . $image_path) ? round(filesize('../' . $image_path) / 1024, 2) . ' KB' : '';
+                $_SESSION['success_message'] = 'Gallery image saved and optimized successfully!';
+                if ($original_size && $compressed_size) {
+                    $_SESSION['success_message'] .= ' (Compressed from ' . $original_size . ' to ' . $compressed_size . ')';
+                }
                 header('Location: gallery.php');
                 exit;
             }
@@ -204,7 +227,7 @@ $active_page = 'gallery';
                                     <div class="mb-3">
                                         <label class="form-label">Replace Image (Optional)</label>
                                         <input type="file" class="form-control" name="image_file" accept="image/*" onchange="previewImage(this, 'previewEdit<?php echo $image['id']; ?>')">
-                                        <small class="text-muted">Leave empty to keep current image. Upload JPG, PNG, GIF, or WebP (max 60MB)</small>
+                                        <small class="text-muted">Leave empty to keep current image. Upload JPG, PNG, GIF, or WebP (max 60MB). Images will be automatically compressed and optimized.</small>
                                     </div>
 
                                     <div class="mb-3" id="previewContainerEdit<?php echo $image['id']; ?>" style="display: none;">
@@ -264,7 +287,7 @@ $active_page = 'gallery';
                     <div class="mb-3">
                         <label class="form-label">Select Image *</label>
                         <input type="file" class="form-control" name="image_file" accept="image/*" required onchange="previewImage(this, 'previewAdd')">
-                        <small class="text-muted">Upload JPG, PNG, GIF, or WebP (max 60MB)</small>
+                        <small class="text-muted">Upload JPG, PNG, GIF, or WebP (max 60MB). Images will be automatically compressed and optimized.</small>
                     </div>
 
                     <div class="mb-3" id="previewContainerAdd" style="display: none;">

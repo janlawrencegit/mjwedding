@@ -1,4 +1,4 @@
-    <?php
+<?php
     require_once 'config/database.php';
     $db = new Database();
     $conn = $db->getConnection();
@@ -19,7 +19,7 @@
     <meta name="description" content="Join us for our special event celebration">
     <meta name="author" content="Event Organizer">
     <title>May and Lawrence</title>
-
+	<link rel="icon" type="image/png" sizes="50x50" href="uploads/gallery/titleimg.png">
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
@@ -28,9 +28,14 @@
 
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Playball&family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    
+      <!-- Preconnect for faster image loading -->
+    <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+    <link rel="dns-prefetch" href="https://images.unsplash.com">
+
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?php echo time(); ?>">
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico">
@@ -51,18 +56,19 @@
 
     <!-- Navigation Bar -->
     <nav class="navbar" id="mainNavbar">
-         <div class="nav-brand">
-                <a href="#hero" class="brand-link script-font" id="navEventTitle">May and Lawrence</a>
-            </div>
         <div class="nav-container">
-           
+            <div class="nav-header">
+                <div class="nav-brand">
+                    <a href="#hero" class="brand-link script-font" id="navEventTitle">May and Lawrence</a>
+                </div>
 
-            <!-- Mobile Menu Toggle -->
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
-                <span class="bar"></span>
-                <span class="bar"></span>
-                <span class="bar"></span>
-            </button>
+                <!-- Mobile Menu Toggle -->
+                <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+            </div>
 
             <!-- Navigation Menu -->
             <ul class="nav-menu" id="navMenu">
@@ -80,10 +86,10 @@
 
     <!-- Hero Section -->
     <section id="hero" class="hero-section">
-        <img id="heroImage" class="hero-image" src="https://images.unsplash.com/photo-1519741497674-611481863552?w=1920">
+        <img id="heroImage" class="hero-image">
         <div class="hero-overlay"></div>
         <div class="hero-content">
-            <h1 class="hero-title-large" id="eventTitle">Our Special Day</h1>
+            <h1 class="hero-title-large" id="eventTitle">May and Lawrence Wedding</h1>
             <p class="hero-event-info" id="eventInfo">
                 <span id="eventDate"><?php echo htmlspecialchars($location1['event_date']); ?></span>  |  <span id="venueName"><?php echo htmlspecialchars($location1['venue_date']); ?></span>
             </p>
@@ -96,6 +102,12 @@
 
     <!-- Save the Date Section -->
     <section id="save-date" class="section save-date-section">
+        <div class="section-decoration">
+            <div class="deco-ring ring-1"></div>
+            <div class="deco-ring ring-2"></div>
+            <div class="deco-sparkle sparkle-1"><i class="fas fa-sparkles"></i></div>
+            <div class="deco-sparkle sparkle-2"><i class="fas fa-star"></i></div>
+        </div>
         <div class="container-custom">
             <h2 class="section-title">
                 <span class="script-font">Save the Date</span>
@@ -126,6 +138,12 @@
 
     <!-- Attire Section -->
     <section id="attire" class="section attire-section">
+        <div class="section-decoration">
+            <div class="deco-leaf leaf-1"><i class="fas fa-leaf"></i></div>
+            <div class="deco-leaf leaf-2"><i class="fas fa-leaf"></i></div>
+            <div class="deco-dot dot-pattern-1"></div>
+            <div class="deco-dot dot-pattern-2"></div>
+        </div>
         <div class="container-custom">
             <h2 class="section-title">
                 <span class="script-font">Attire</span>
@@ -187,6 +205,12 @@
 
     <!-- Location Section -->
     <section id="location" class="section location-section">
+        <div class="section-decoration">
+            <div class="deco-map map-pin-1"><i class="fas fa-map-marker-alt"></i></div>
+            <div class="deco-map map-pin-2"><i class="fas fa-location-dot"></i></div>
+            <div class="deco-wave wave-1"></div>
+            <div class="deco-wave wave-2"></div>
+        </div>
         <div class="container-custom">
             <h2 class="section-title">
                 <span class="script-font">Venue</span>
@@ -227,41 +251,52 @@
 
     <!-- Gallery Section -->
     <section id="gallery" class="section gallery-section">
+        <div class="gallery-bg-decoration">
+            <div class="decoration-circle circle-1"></div>
+            <div class="decoration-circle circle-2"></div>
+            <div class="decoration-heart heart-1"><i class="fas fa-heart"></i></div>
+            <div class="decoration-heart heart-2"><i class="fas fa-heart"></i></div>
+        </div>
         <div class="container-custom">
             <h2 class="section-title">
                 <span class="script-font">Our Moments</span>
             </h2>
-            <div id="galleryCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
-                <!-- Carousel Indicators -->
-                <div class="carousel-indicators" id="carouselIndicators">
-                    <button type="button" data-bs-target="#galleryCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
-                </div>
+            <p class="gallery-subtitle">Captured memories of our journey together</p>
 
-                <!-- Carousel Items -->
-                <div class="carousel-inner" id="carouselInner">
-                    <div class="carousel-item active">
-                        <img src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=900&h=500&fit=crop" class="d-block w-100" alt="Beautiful moment">
-                        <div class="carousel-caption">
-                            <p>A beautiful moment in time</p>
-                        </div>
-                    </div>
-                </div>
+            <!-- Gallery Grid -->
+            <div class="gallery-grid" id="galleryGrid">
+                <!-- Gallery items will be populated by JavaScript -->
+            </div>
+        </div>
 
-                <!-- Carousel Controls -->
-                <button class="carousel-control-prev" type="button" data-bs-target="#galleryCarousel" data-bs-slide="prev">
-                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Previous</span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#galleryCarousel" data-bs-slide="next">
-                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Next</span>
-                </button>
+        <!-- Lightbox Modal -->
+        <div class="gallery-lightbox" id="galleryLightbox">
+            <button class="lightbox-close" onclick="closeLightbox()">
+                <i class="fas fa-times"></i>
+            </button>
+            <button class="lightbox-prev" onclick="navigateLightbox(-1)">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="lightbox-next" onclick="navigateLightbox(1)">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            <div class="lightbox-content">
+                <img id="lightboxImage" src="" alt="Gallery image">
+            </div>
+            <div class="lightbox-counter">
+                <span id="lightboxCurrent">1</span> / <span id="lightboxTotal">1</span>
             </div>
         </div>
     </section>
 
     <!-- Timeline Section -->
     <section id="timeline" class="section timeline-section">
+        <div class="section-decoration">
+            <div class="deco-clock clock-1"><i class="fas fa-clock"></i></div>
+            <div class="deco-clock clock-2"><i class="fas fa-hourglass-half"></i></div>
+            <div class="deco-swirl swirl-1"></div>
+            <div class="deco-swirl swirl-2"></div>
+        </div>
         <div class="container-custom">
             <h2 class="section-title">
                 <span class="script-font">Event Schedule</span>
@@ -275,6 +310,13 @@
 
     <!-- Guest List Section -->
     <section id="guests" class="section guest-list-section">
+        <div class="section-decoration">
+            <div class="deco-confetti confetti-1"></div>
+            <div class="deco-confetti confetti-2"></div>
+            <div class="deco-confetti confetti-3"></div>
+            <div class="deco-flower flower-1"><i class="fas fa-spa"></i></div>
+            <div class="deco-flower flower-2"><i class="fas fa-spa"></i></div>
+        </div>
         <div class="container-custom">
             <h2 class="section-title">
                 <span class="script-font">Our Honored Guests</span>
@@ -287,6 +329,13 @@
 
     <!-- RSVP Section -->
     <section id="rsvp" class="section rsvp-section">
+        <div class="section-decoration">
+            <div class="deco-envelope envelope-1"><i class="fas fa-envelope-open-text"></i></div>
+            <div class="deco-envelope envelope-2"><i class="fas fa-paper-plane"></i></div>
+            <div class="deco-heart-float heart-float-1"><i class="fas fa-heart"></i></div>
+            <div class="deco-heart-float heart-float-2"><i class="fas fa-heart"></i></div>
+            <div class="deco-heart-float heart-float-3"><i class="fas fa-heart"></i></div>
+        </div>
         <div class="container-custom">
             <h2 class="section-title">
                 <span class="script-font">RSVP</span>
@@ -307,6 +356,7 @@
             <div class="rsvp-container">
                 <div id="alertSuccess" class="alert alert-success"></div>
                 <div id="alertError" class="alert alert-error"></div>
+                <div id="alertInfo" class="alert alert-info"></div>
 
                 <form id="rsvpForm" onsubmit="submitRSVP(event)">
                     <!-- RSVP Code Field - First -->
@@ -317,58 +367,97 @@
                                 <input type="text" class="form-control" id="rsvpCode" name="rsvpCode" required
                                        placeholder="Enter your invitation code (e.g., MJWED-ABC123)"
                                        style="text-transform: uppercase; letter-spacing: 1px;">
-                                <small style="color: #666; font-size: 0.9rem; display: block; margin-top: 5px;">
+                                <small id="rsvpCodeInfo" style="color: #666; font-size: 0.9rem; display: block; margin-top: 5px;">
                                     <i class="fas fa-info-circle"></i> Your unique code was sent to you personally along with this invitation
                                 </small>
                             </div>
                         </div>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="guestName">Full Name *</label>
-                                <input type="text" class="form-control" id="guestName" name="guestName" required placeholder="Enter your full name">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="email">Email Address *</label>
-                                <input type="email" class="form-control" id="email" name="email" required placeholder="your.email@example.com">
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Primary Guest Section -->
+                    <div style="background: #f9f9f9; padding: 18px; border-radius: 10px; margin-bottom: 18px;">
+                        <h4 style="color: var(--primary-gold); margin-bottom: 15px; font-size: 1.05rem;">
+                            <i class="fas fa-user"></i> Primary Contact
+                        </h4>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="phone">Phone Number</label>
-                                <input type="tel" class="form-control" id="phone" name="phone" placeholder="+63 912 345 6789">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="guestName">Full Name *</label>
+                                    <input type="text" class="form-control" id="guestName" name="guestName" required placeholder="Enter your full name">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="email">Email Address *</label>
+                                    <input type="email" class="form-control" id="email" name="email" required placeholder="your.email@example.com">
+                                </div>
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Will you be attending? *</label>
-                                <div class="radio-group" style="display: flex; gap: 20px; flex-wrap: wrap;">
-                                    <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
-                                        <input type="radio" id="attending" name="attendance" value="attending" required>
-                                        <label for="attending" style="margin: 0; cursor: pointer;">Joyfully Attending</label>
-                                    </div>
-                                    <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
-                                        <input type="radio" id="notAttending" name="attendance" value="not_attending">
-                                        <label for="notAttending" style="margin: 0; cursor: pointer;">Regretfully Declining</label>
-                                    </div>
-                                    <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
-                                        <input type="radio" id="maybe" name="attendance" value="maybe">
-                                        <label for="maybe" style="margin: 0; cursor: pointer;">Not Sure Yet</label>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="phone">Phone Number *</label>
+                                    <input type="tel" class="form-control" id="phone" name="phone" required placeholder="+63 912 345 6789">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Will you be attending? *</label>
+                                    <div class="radio-group" style="display: flex; gap: 20px; flex-wrap: wrap;">
+                                        <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
+                                            <input type="radio" id="attending" name="attendance" value="attending" required>
+                                            <label for="attending" style="margin: 0; cursor: pointer;">Attending</label>
+                                        </div>
+                                        <div class="radio-option" style="display: flex; align-items: center; gap: 8px;">
+                                            <input type="radio" id="notAttending" name="attendance" value="not_attending">
+                                            <label for="notAttending" style="margin: 0; cursor: pointer;">Not Attending</label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Additional Guests Section -->
+                    <div id="additionalGuestsSection" style="display: none; margin-bottom: 18px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h4 style="color: var(--primary-gold); margin: 0; font-size: 1.05rem;">
+                                <i class="fas fa-users"></i> Additional Guests
+                            </h4>
+                            <button type="button" class="btn-add-guest" id="addGuestBtn" onclick="addGuestField()">
+                                <i class="fas fa-plus"></i> Add Guest
+                            </button>
+                        </div>
+
+                        <div id="additionalGuestsContainer">
+                            <!-- Additional guest fields will be added here dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Additional RSVP Codes Section -->
+                    <div style="margin-bottom: 18px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h4 style="color: var(--primary-gold); margin: 0; font-size: 1.05rem;">
+                                <i class="fas fa-ticket-alt"></i> Additional RSVP Codes
+                            </h4>
+                            <button type="button" class="btn-add-guest" onclick="addRSVPCodeField()">
+                                <i class="fas fa-plus"></i> Add RSVP Code
+                            </button>
+                        </div>
+                        <p style="color: #666; font-size: 0.85rem; margin-bottom: 12px;">
+                            <i class="fas fa-info-circle"></i> If you have additional RSVP codes (e.g., for family members), you can add them here to submit all in one go.
+                        </p>
+
+                        <div id="additionalRSVPCodesContainer">
+                            <!-- Additional RSVP code fields will be added here dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Special Message -->
                     <div class="form-group">
-                        <label for="message">Special Message</label>
+                        <label for="message">Special Message (Optional)</label>
                         <textarea class="form-control" id="message" name="message" rows="3" placeholder="Share your well wishes or special requests..."></textarea>
                     </div>
 
@@ -395,8 +484,8 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Custom JavaScript -->
-    <script src="assets/js/main.js"></script>
+    <!-- Custom JavaScript with cache busting -->
+    <script src="assets/js/main.js?v=<?php echo time(); ?>"></script>
 
 </body>
 </html>

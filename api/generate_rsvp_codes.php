@@ -22,19 +22,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $guestName = htmlspecialchars(strip_tags($data->guest_name));
         $email = htmlspecialchars(strip_tags($data->email ?? ''));
         $notes = htmlspecialchars(strip_tags($data->notes ?? ''));
+        $allowedGuests = isset($data->allowed_guests) ? intval($data->allowed_guests) : 1;
+
+        // Validate allowed_guests range
+        if ($allowedGuests < 1) $allowedGuests = 1;
+        if ($allowedGuests > 10) $allowedGuests = 10; // Max 10 guests per code
 
         // Generate unique code
         $code = generateUniqueCode($db);
 
         try {
-            $query = "INSERT INTO rsvp_codes (code, guest_name, email, notes)
-                     VALUES (:code, :guest_name, :email, :notes)";
+            $query = "INSERT INTO rsvp_codes (code, guest_name, email, notes, allowed_guests)
+                     VALUES (:code, :guest_name, :email, :notes, :allowed_guests)";
 
             $stmt = $db->prepare($query);
             $stmt->bindParam(":code", $code);
             $stmt->bindParam(":guest_name", $guestName);
             $stmt->bindParam(":email", $email);
             $stmt->bindParam(":notes", $notes);
+            $stmt->bindParam(":allowed_guests", $allowedGuests);
 
             if ($stmt->execute()) {
                 http_response_code(201);
@@ -69,17 +75,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $guestName = htmlspecialchars(strip_tags($guest->name));
                 $email = htmlspecialchars(strip_tags($guest->email ?? ''));
                 $notes = htmlspecialchars(strip_tags($guest->notes ?? ''));
+                $allowedGuests = isset($guest->allowed_guests) ? intval($guest->allowed_guests) : 1;
+
+                // Validate allowed_guests range
+                if ($allowedGuests < 1) $allowedGuests = 1;
+                if ($allowedGuests > 10) $allowedGuests = 10;
 
                 $code = generateUniqueCode($db);
 
-                $query = "INSERT INTO rsvp_codes (code, guest_name, email, notes)
-                         VALUES (:code, :guest_name, :email, :notes)";
+                $query = "INSERT INTO rsvp_codes (code, guest_name, email, notes, allowed_guests)
+                         VALUES (:code, :guest_name, :email, :notes, :allowed_guests)";
 
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(":code", $code);
                 $stmt->bindParam(":guest_name", $guestName);
                 $stmt->bindParam(":email", $email);
                 $stmt->bindParam(":notes", $notes);
+                $stmt->bindParam(":allowed_guests", $allowedGuests);
 
                 if ($stmt->execute()) {
                     $generatedCodes[] = [
